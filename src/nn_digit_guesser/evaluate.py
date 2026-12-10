@@ -1,8 +1,7 @@
 from collections.abc import Sequence
 
 from nn_digit_guesser.data import Image, Label, show_image
-from nn_digit_guesser.micrograd.nn import MLP
-from nn_digit_guesser.model import NUM_CLASSES, predict, scores
+from nn_digit_guesser.model import MLP, NUM_CLASSES, predict, scores
 
 
 def evaluate(

@@ -11,6 +11,7 @@ dependencies = [
     "numpy>=2.5.5",
     "ruff>=0.17.6",
     "scikit-learn>=1.9.1",
+    "torch>=2.15.0",
     "typer>=0.29.3",
 ]
 
@@ -28,3 +29,4 @@ pythonVersion = "3.13"
 typeCheckingMode = "strict"
 stubPath = "typings"
 include = ["src", "typings"]
+reportUnknownMemberType = false

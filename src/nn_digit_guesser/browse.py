@@ -4,8 +4,7 @@ from collections.abc import Callable, Sequence
 import typer
 
 from nn_digit_guesser.data import Image, Label
-from nn_digit_guesser.micrograd.nn import MLP
-from nn_digit_guesser.model import NUM_CLASSES, Scores, scores
+from nn_digit_guesser.model import MLP, NUM_CLASSES, Scores, scores
 
 BAR_WIDTH = 30
 

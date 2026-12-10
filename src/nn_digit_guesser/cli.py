@@ -17,12 +17,11 @@ from nn_digit_guesser.data import (
     read_drawing,
 )
 from nn_digit_guesser.evaluate import evaluate, guess
-from nn_digit_guesser.micrograd.nn import MLP
-from nn_digit_guesser.model import load_model, predict, save_model
+from nn_digit_guesser.model import MLP, load_model, predict, save_model
 from nn_digit_guesser.train import train as train_model
 
 app = typer.Typer(
-    help="Train a micrograd neural network to guess handwritten 8x8 digits.",
+    help="Train a neural network to guess handwritten 8x8 digits.",
     no_args_is_help=True,
 )
 
@@ -99,7 +98,7 @@ def view(
 
 @app.command()
 def train(
-    model_path: ModelPath = Path("model.json"),
+    model_path: ModelPath = Path("model.pt"),
     epochs: Annotated[int, typer.Option(min=1)] = 10,
     batch_size: Annotated[int, typer.Option(min=1)] = 32,
     learning_rate: Annotated[float, typer.Option(help="Starting learning rate.")] = 0.1,
@@ -136,7 +135,7 @@ def train(
 
 @app.command("eval")
 def eval_(
-    model_path: ModelPath = Path("model.json"),
+    model_path: ModelPath = Path("model.pt"),
     mistakes: Annotated[int, typer.Option(help="How many wrong guesses to show.")] = 3,
 ) -> None:
     """Measure the saved model's accuracy on the test set."""
@@ -147,7 +146,7 @@ def eval_(
 
 @app.command()
 def test(
-    model_path: ModelPath = Path("model.json"),
+    model_path: ModelPath = Path("model.pt"),
     index: Annotated[
         int | None,
         typer.Option("--index", "-i", help="Test image to use (default: random)."),
@@ -181,7 +180,7 @@ def test(
 
 @app.command()
 def browse(
-    model_path: ModelPath = Path("model.json"),
+    model_path: ModelPath = Path("model.pt"),
     start: Annotated[
         int, typer.Option("--start", "-s", min=0, help="Test image to start at.")
     ] = 0,

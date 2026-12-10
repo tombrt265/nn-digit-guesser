@@ -1,21 +1,10 @@
-import random
 from collections.abc import Sequence
 
+import torch
+from torch import nn
+
 from nn_digit_guesser.data import Image, Label
-from nn_digit_guesser.micrograd.engine import Value
-from nn_digit_guesser.micrograd.nn import MLP
-from nn_digit_guesser.model import accuracy, new_model
-
-
-def multiclass_hinge_loss(scores: Sequence[Value], label: Label) -> Value:
-    """SVM loss for 10 classes: the correct digit's score should beat every
-    other digit's score by a margin of at least 1."""
-    correct = scores[label]
-    # Value(0.0) as the start keeps the result a Value (plain sum() starts at 0).
-    return sum(
-        ((1 + s - correct).relu() for j, s in enumerate(scores) if j != label),
-        Value(0.0),
-    )
+from nn_digit_guesser.model import MLP, NUM_CLASSES, accuracy, new_model
 
 
 def train(
@@ -35,38 +24,40 @@ def train(
     The learning rate falls linearly from learning_rate to final_learning_rate.
     If a test set is given, its accuracy is printed after every epoch.
     """
-    random.seed(seed)
+    torch.manual_seed(seed)
     model = new_model(hidden_layers)
-    print(f"parameters: {len(model.parameters())}")
+    print(f"parameters: {sum(p.numel() for p in model.parameters())}")
+
+    x = torch.tensor(training_images)
+    y = torch.tensor(training_labels)
 
     steps_per_epoch = len(training_labels) // batch_size
     total_steps = epochs * steps_per_epoch
-    step = 0
+
+    loss_fn = nn.MultiMarginLoss(margin=1.0)
+    opt = torch.optim.SGD(model.parameters(), lr=learning_rate)
+    sched = torch.optim.lr_scheduler.LinearLR(
+        opt,
+        start_factor=1.0,
+        end_factor=final_learning_rate / learning_rate,
+        total_iters=total_steps,
+    )
+
     for epoch in range(epochs):
-        idx = list(range(len(training_labels)))
-        random.shuffle(idx)
+        perm = torch.randperm(len(y))
         for b in range(steps_per_epoch):
-            batch = idx[b * batch_size : (b + 1) * batch_size]
+            idx = perm[b * batch_size : (b + 1) * batch_size]
+            loss = loss_fn(model(x[idx]), y[idx]) * NUM_CLASSES
 
-            losses: list[Value] = [
-                multiclass_hinge_loss(model(training_images[i]), training_labels[i])
-                for i in batch
-            ]
-            loss: Value = sum(losses, Value(0.0)) * (1.0 / len(losses))
-
-            model.zero_grad()
+            opt.zero_grad()
             loss.backward()
-
-            lr = (
-                learning_rate
-                - (learning_rate - final_learning_rate) * step / total_steps
-            )
-            for p in model.parameters():
-                p.data -= lr * p.grad
-            step += 1
+            opt.step()
+            sched.step()
 
             if b % 10 == 0:
-                print(f"epoch {epoch} step {b}/{steps_per_epoch} loss {loss.data:.4f}")
+                print(
+                    f"epoch {epoch} step {b}/{steps_per_epoch} loss {loss.item():.4f}"
+                )
 
         if test_images is not None and test_labels is not None:
             print(
