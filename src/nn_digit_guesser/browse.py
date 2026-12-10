@@ -3,7 +3,7 @@ from collections.abc import Callable, Sequence
 
 import typer
 
-from nn_digit_guesser.data import Image, Label
+from nn_digit_guesser.data import Image, Label, ascii_lines
 from nn_digit_guesser.model import MLP, NUM_CLASSES, Scores, scores
 
 BAR_WIDTH = 30
@@ -24,9 +24,8 @@ def softmax(s: Scores) -> list[float]:
 def _image_lines(image: Image) -> list[str]:
     """The 8x8 image in a box, two characters per pixel."""
     lines = ["┌" + "─" * 16 + "┐"]
-    for row in range(8):
-        pixels = image[row * 8 : (row + 1) * 8]
-        lines.append("│" + "".join("██" if v else "  " for v in pixels) + "│")
+    for line in ascii_lines(image):
+        lines.append("│" + line + "│")
     lines.append("└" + "─" * 16 + "┘")
     return lines
 

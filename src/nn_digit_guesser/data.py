@@ -8,7 +8,7 @@ DATA_DIR = Path("data")
 TRAIN_FILE = DATA_DIR / "train.npz"
 TEST_FILE = DATA_DIR / "test.npz"
 
-# A flattened 8x8 image: 64 pixels, row by row, each 0.0 (empty) or 1.0 (dark).
+# A flattened 8x8 image: 64 pixels, row by row, values 0..16 (white..black).
 type Image = list[float]
 # The digit an image shows, 0..9.
 type Label = int
@@ -23,8 +23,7 @@ def prepare_split(
     Returns (number of training images, number of test images).
     """
     digits = load_digits()  # typed by typings/sklearn, see there
-    # shape (1797, 8, 8), values 0 or 1
-    images: NDArray[np.int_] = (digits.images > 11).astype(np.int_)
+    images: NDArray[np.float64] = digits.images.astype(float) / 16  # shape (1797, 8, 8) values 0.0 .. 1.0
     labels: NDArray[np.int_] = digits.target  # shape (1797,), values 0..9
 
     order: NDArray[np.int_] = np.random.RandomState(seed).permutation(len(labels))
@@ -40,7 +39,7 @@ def prepare_split(
 
 def load_split(path: Path | str) -> tuple[list[Image], list[Label]]:
     """Load a split saved by prepare_split as model-ready Python lists:
-    images flattened to 64 floats that are 0.0 or 1.0, labels as ints."""
+    images flattened to 64 floats that are between 0.0 and 1.0, labels as ints."""
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"{path} not found, run `guesser load` first")
@@ -52,11 +51,26 @@ def load_split(path: Path | str) -> tuple[list[Image], list[Label]]:
     return flat, label_list
 
 
-def show_image(image: Image) -> None:
-    """Print a flattened 8x8 image (values 0 or 1) as ASCII art."""
+def ascii_lines(image: Image) -> list[str]:
+    """A flattened 8x8 image as 8 lines of ASCII art, two characters per
+    pixel. Pixel values are 0.0 .. 1.0, i.e. the scikit-learn 0..16 / 16."""
+    # Pairs of characters from light (0..2) to dark (15..16).
+    ramp = ["..", "::", "==", "**", "##", "€€", "%%", "@@"]
+    lines: list[str] = []
     for row in range(8):
         pixels = image[row * 8 : (row + 1) * 8]
-        print("".join("@@" if v else "  " for v in pixels))
+        line = ""
+        for v in pixels:
+            level = round(v * 16)  # 0..16
+            line += ramp[min(max((level - 1) // 2, 0), len(ramp) - 1)]
+        lines.append(line)
+    return lines
+
+
+def show_image(image: Image) -> None:
+    """Print a flattened 8x8 image as ASCII art."""
+    for line in ascii_lines(image):
+        print(line)
 
 
 def read_drawing(path: Path | str) -> Image:
